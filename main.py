@@ -19,53 +19,80 @@ class CNN(nn.Module):
     def __init__(self):
         super().__init__()
 
-        self.conv1 = nn.Sequential(
-            nn.Linear(16, 3, 3)
-        )
-        self.conv2 = nn.Sequential()
-        self.conv3 = nn.Sequential()
+        self.conv1 = ManualConv(1, 16, 3)  # -> MaxPool happens in-between
+        self.conv2 = ManualConv(16, 32, 3) # -> MaxPool happens in-between
+        self.conv3 = ManualConv(32, 64, 3)
 
+    @staticmethod
+    def _MP(inp, patch_size):
+        C, H, W = inp.shape
+        k = patch_size  # e.g., 3, 4, etc.
+        stride = k      # standard non-overlapping pooling
+
+        out = []
+        for c in range(C):
+            rows = []
+            for i in range(0, H - k + 1, stride):
+                row = []
+                for j in range(0, W - k + 1, stride):
+                    # Slice the 2D window for channel c
+                    patch = inp[c, i:i + k, j:j + k]
+                    row.append(patch.max())
+                rows.append(torch.stack(row))
+            out.append(torch.stack(rows))
+
+        out = torch.stack(out)  # Shape: (C, H // k, W // k)
+
+        
 
     def forward(self, image):
         ### First conv
-        s1 = [image for _ in range(16)]
-        s1 = torch.cat(s1, dim=0)
+        res1 = self.conv1(image)
+        mp1 = 
 
-        print(s1.shape)
-        return s1
 
-class CONV(nn.Module):
-    def __init__(self, inp: torch.Tensor, num_kernels: int, kernel_size: int):
+        return 
+
+class ManualConv(nn.Module):
+    def __init__(self, in_channels, num_kernels, kernel_size):
         super().__init__()
-        self.inp = inp
-        self.in_channels = inp.shape[0]
+
+        self.in_channels = in_channels
         self.num_kernels = num_kernels
         self.kernel_size = kernel_size
 
         self.kernels = nn.Parameter(
             torch.randn(
                 num_kernels,
-                self.in_channels,
-                self.kernel_size,
-                self.kernel_size
+                in_channels,
+                kernel_size,
+                kernel_size
             )
         )
 
-    def forward(self):
-        output_size = self.inp.shape[1] - self.kernel_size + 1
+    def forward(self, inp):
+        output_size = inp.shape[1] - self.kernel_size + 1
 
         out = []
+
         for k in range(self.num_kernels):
             kernel = self.kernels[k]
-            output = torch.zeros(output_size, output_size)
+
+            rows = []
+
             for i in range(output_size):
+                row = []
                 for j in range(output_size):
-                    patch = self.inp[:, i: i + self.kernel_size, j: j + self.kernel_size]
-                    output[i, j] = torch.sum(patch * kernel)
-            out.append(output)
-        res = torch.stack(out, dim=0)
-        return res
-        
+                    patch = inp[
+                        :,
+                        i:i + self.kernel_size,
+                        j:j + self.kernel_size
+                    ]
+                    row.append(torch.sum(patch * kernel))
+                rows.append(torch.stack(row))
+            out.append(torch.stack(rows))
+
+        return torch.stack(out)
 
 
 vision = CNN()
