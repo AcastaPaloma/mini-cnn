@@ -42,16 +42,24 @@ class CNN(nn.Module):
             out.append(torch.stack(rows))
 
         out = torch.stack(out)  # Shape: (C, H // k, W // k)
-
-        
+        return out
 
     def forward(self, image):
         ### First conv
         res1 = self.conv1(image)
-        mp1 = 
+        print(res1.shape)
 
+        ### Second conv
+        res2 = self.conv2(res1)
+        res2 = self._MP(res2, 2)
+        print(res2.shape)
 
-        return 
+        ### Third conv
+        res3 = self.conv3(res2)
+        res3 = self._MP(res3, 2)
+        print(res3.shape)
+
+        return res3
 
 class ManualConv(nn.Module):
     def __init__(self, in_channels, num_kernels, kernel_size):
@@ -97,8 +105,7 @@ class ManualConv(nn.Module):
 
 vision = CNN()
 padded_image = F.pad(image, (1, 1, 1, 1), mode="constant", value=0)
-convol = CONV(padded_image, 16, 3)
-print(convol.forward().shape)
+vision(padded_image)
 
 # (1, 28, 28)
 # (16, 28, 28) -> Maxpool
